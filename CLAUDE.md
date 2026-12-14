@@ -10,7 +10,17 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
 ## Stack & layout
 - `server/` — Node 22 + Express 5 + TypeScript (ESM, NodeNext), zod 4, plain `pg`, SQL migrations
   in `server/migrations/*.sql` applied by a tiny runner (`src/migrate.ts`) on every boot.
-- `client/` — React + TypeScript + Vite + MUI (added in build step 2).
+- `client/` — React 19 + TypeScript + Vite 8 + MUI 9 (RTL: `@mui/stylis-plugin-rtl` emotion
+  cache + `createTheme({ direction: 'rtl' })` in `src/theme/`). Font: `@fontsource-variable/heebo`.
+  - Tiny pushState router in `src/router.tsx` (no router dependency). Routes: `/`, `/new`,
+    `/j/:code` (join), `/g/:code` (role/status-driven game screen), `/g/:code/beer/:n`,
+    `/g/:code/pour#t=` (pourer), `/g/:code/rejoin#t=`.
+  - API types are imported type-only from `server/src/api-types.ts` via `src/api/types.ts`.
+  - Tokens in localStorage (`src/api/session.ts`); polling every 2.5 s via `src/hooks/usePolling.ts`
+    (paused while the tab is hidden).
+  - `src/components/GradeInput.tsx`: big value, slider 0–5 step 0.1 (integer tenths inside),
+    ±0.1 buttons with hold-to-repeat. Ungraded = thumb parked at 2.5, nothing saved until touched.
+    Slider follows RTL (0 on the right); verified in a real browser.
 - Postgres: Neon in production; **no Docker** — local dev and tests use `embedded-postgres`
   (real PG 17 binaries from npm).
 - Deployment: one Render free web service (Express serves `/api` + built client) + Neon Postgres.
@@ -18,10 +28,14 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
 
 ## Commands (from repo root)
 - `npm run db` — start local Postgres on port 5434 (data in `server/.pgdata`, git-ignored).
-- `npm run dev` — server with watch (reads `.env` at repo root; copy `.env.example`).
+- `npm run dev` — API (watch, :3000) + Vite (:5173, proxies `/api`). Reads `.env` at the repo root
+  (copy `.env.example`).
 - `npm test` — API tests (vitest + supertest). Spins up its own throwaway embedded Postgres;
   set `TEST_DATABASE_URL` to use an existing DB instead.
-- `npm run typecheck`, `npm run build`, `npm start`.
+- `npm run typecheck` (server + client), `npm run build` (client then server), `npm start`
+  (serves API + built client on :3000).
+- No client unit tests; UI was verified with throwaway Playwright scripts driving Edge at 375px
+  (not committed, no browser deps in the repo).
 - Note: this machine has other Postgres services on 5432/5433 — don't use those ports.
 
 ## Key rules (do not break)
@@ -38,7 +52,10 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
 6. New API routes must be added to the probe in `server/test/leaks.test.ts` (a coverage test
    fails otherwise).
 7. **Hebrew-only UI strings live in `client/src/i18n/he.ts`** — no hard-coded text in components.
-   Code, identifiers and comments stay in English. Render names/nicknames with `<bdi>`/`dir="auto"`.
+   Code, identifiers and comments stay in English. Render names/nicknames with `<Bdi>`
+   (`<bdi dir="auto">`); inside he.ts sentences wrap them with `iso()` (Unicode isolates).
+   Codes/scores that must read LTR use `<Ltr>`. Use gender-neutral (plural) Hebrew phrasing.
+   RTL gotcha: sx `pl/pr/ml/mr` are written LTR-style and flipped by the stylis RTL plugin.
 8. Tokens: only SHA-256 hashes of player/host tokens are stored; the pourer token is stored plain
    (host must re-display it). Tokens travel in URL fragments (`#t=...`), never query strings.
 9. Config comes only from env vars (`.env.example`). Never commit `.env`.

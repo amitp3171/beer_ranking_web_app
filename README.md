@@ -5,14 +5,15 @@ tasting. Each player uses their own phone. The host enters the beers. Players se
 "Beer #1..#N" and grade each one from 0.0 to 5.0. When everyone is done, the app reveals the
 names and average grades, ranked from best to worst.
 
-> Status: step 1 of 4 is done (DB schema, API and tests). The client, mobile polish and
-> deployment config come next.
+> Status: steps 1–2 of 4 are done (API with tests, and the client screens). Mobile polish
+> and deployment config come next.
 
 ## Repo layout
 
 ```
 server/   Express + TypeScript API, SQL migrations, API tests
-client/   React + Vite + MUI app (coming in step 2)
+client/   React + Vite + MUI app (Hebrew, RTL, mobile-first)
+scripts/  dev.mjs: runs the API and the Vite dev server together
 ```
 
 ## Local setup
@@ -25,11 +26,23 @@ npm install                 # installs all workspaces
 cp .env.example .env        # local config (DATABASE_URL points at the local DB below)
 
 npm run db                  # terminal 1: local Postgres on port 5434 (Ctrl+C to stop)
-npm run dev                 # terminal 2: API on http://localhost:3000 (runs migrations on boot)
+npm run dev                 # terminal 2: API on :3000 + app on http://localhost:5173
 ```
 
-To check that it works, open http://localhost:3000/api/health. It should return
-`{"ok":true,"db":true}`.
+Open http://localhost:5173. Vite forwards `/api` requests to the API, which runs migrations
+when it starts. To check the API alone, open http://localhost:5173/api/health. It should
+return `{"ok":true,"db":true}`.
+
+**Trying it with real phones on your Wi-Fi:** Vite also prints a `Network:` address, such as
+`http://192.168.1.20:5173`. Open that address on each phone. Each phone, or each private
+browser window, counts as a separate player. Over plain http on a local network, the share
+buttons copy the link instead of opening the phone's share sheet.
+
+**Running the production build locally** (one server for both the API and the app):
+
+```bash
+npm run build && npm start     # serves everything on http://localhost:3000
+```
 
 If port 5434 is taken, run `DEV_DB_PORT=5544 npm run db` and change `DATABASE_URL` in `.env`
 to match.
