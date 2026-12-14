@@ -21,7 +21,9 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
   - `src/components/GradeInput.tsx`: big value, slider 0–5 step 0.1 (integer tenths inside),
     ±0.1 buttons with hold-to-repeat. Ungraded = thumb parked at 2.5, nothing saved until touched.
     Slider follows RTL (0 on the right); verified in Edge and WebKit.
-  - Grade screen: debounced autosave (`keepalive` fetch); every save loop is registered in
+  - GradeInput reports `onPreview` (while sliding/holding ±: display only) and `onCommit` (once,
+    when the gesture ends). Only commits are saved — never save from slider `onChange`.
+  - Grade screen: debounced autosave of commits (`keepalive` fetch); every save loop is registered in
     `src/api/saveTracker.ts` and the tasting list waits for it before fetching (prevents a stale
     list right after leaving the grade screen). Swipe between beers is RTL-mirrored
     (finger left→right = next); swipes starting on the slider/± buttons are ignored.
