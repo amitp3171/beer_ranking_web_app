@@ -18,7 +18,7 @@ import { ErrorState, Loading } from '../components/Status';
 import { usePolling } from '../hooks/usePolling';
 import { he } from '../i18n/he';
 import { navigate, paths } from '../router';
-import { CodeBadge } from './Game';
+import { CodeBadge } from './shared';
 
 export function Results({ code, token }: { code: string; token: string }) {
   // Results are final once revealed: fetch once.
@@ -71,22 +71,25 @@ function ResultRow({ beer, data, open, onToggle }: { beer: ResultBeer; data: Res
   return (
     <Paper sx={{ overflow: 'hidden', borderColor: top ? 'primary.light' : undefined, borderWidth: top ? 2 : 1 }}>
       <ButtonBase onClick={onToggle} aria-expanded={open} sx={{ width: '100%', display: 'block', textAlign: 'start', p: 1.5 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
-          <Box sx={{ width: 40, textAlign: 'center', fontSize: medal ? '1.8rem' : '1.3rem', fontWeight: 800 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+          <Box sx={{ width: 32, flexShrink: 0, textAlign: 'center', fontSize: medal ? '1.6rem' : '1.2rem', fontWeight: 800 }}>
             {medal ?? <Ltr>{he.results.rank(beer.rank)}</Ltr>}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: '1.15rem', overflowWrap: 'anywhere' }}>
+            <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.05rem', sm: '1.15rem' }, lineHeight: 1.3 }}>
               <Bdi>{beer.name}</Bdi>
             </Typography>
             <Typography variant="body2" color="text.secondary">
               <Ltr>{he.results.beerNumber(beer.number)}</Ltr> · {he.results.ratings(beer.ratingCount)}
             </Typography>
           </Box>
-          <Typography sx={{ fontSize: '1.6rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+          <Typography sx={{ flexShrink: 0, fontSize: { xs: '1.4rem', sm: '1.6rem' }, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
             <Ltr>{beer.average === null ? he.results.noAverage : he.results.average(beer.average)}</Ltr>
           </Typography>
-          <ExpandMoreIcon sx={{ transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none', color: 'text.secondary' }} />
+          <ExpandMoreIcon
+            fontSize="small"
+            sx={{ flexShrink: 0, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none', color: 'text.secondary' }}
+          />
         </Stack>
       </ButtonBase>
       <Collapse in={open} unmountOnExit>

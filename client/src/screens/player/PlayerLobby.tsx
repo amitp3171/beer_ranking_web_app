@@ -7,7 +7,7 @@ import { PlayerList } from '../../components/PlayerList';
 import { OfflineBanner } from '../../components/Status';
 import { he } from '../../i18n/he';
 import { paths } from '../../router';
-import { CodeBadge, type GameProps } from '../Game';
+import { CodeBadge, type GameProps } from '../shared';
 
 export function PlayerLobby({ code, s, state }: GameProps) {
   return (

@@ -12,6 +12,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { api } from '../../api/client';
+import { waitForSaves } from '../../api/saveTracker';
 import type { TastingResponse } from '../../api/types';
 import { Ltr } from '../../components/Bdi';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -23,7 +24,8 @@ import { navigate, paths } from '../../router';
 
 export function useTasting(code: string, token: string, enabled = true) {
   // Fetched on mount only: a participant's own grades change only from this device.
-  return usePolling(() => api.tasting(code, token), `tasting:${code}:${token}`, null, enabled);
+  // Waits for grade saves still in flight from the grade screen we just left.
+  return usePolling(() => waitForSaves().then(() => api.tasting(code, token)), `tasting:${code}:${token}`, null, enabled);
 }
 
 export function TastingGrid({ code, tasting }: { code: string; tasting: Polled<TastingResponse> }) {

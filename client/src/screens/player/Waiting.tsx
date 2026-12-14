@@ -8,7 +8,7 @@ import { PlayerList } from '../../components/PlayerList';
 import { OfflineBanner } from '../../components/Status';
 import { he } from '../../i18n/he';
 import { paths } from '../../router';
-import { CodeBadge, type GameProps } from '../Game';
+import { CodeBadge, type GameProps } from '../shared';
 
 /** Shown after "I'm done" until the reveal (Game switches to Results automatically). */
 export function Waiting({ code, s, state }: GameProps) {

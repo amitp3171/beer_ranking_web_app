@@ -5,6 +5,7 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
+import { useKeyboardOpen } from '../hooks/useMobile';
 import { he } from '../i18n/he';
 import { navigate } from '../router';
 
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function Page({ title, backTo, headerEnd, footer, children }: Props) {
+  const keyboardOpen = useKeyboardOpen();
   return (
     <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <Box
@@ -53,7 +55,7 @@ export function Page({ title, backTo, headerEnd, footer, children }: Props) {
         {children}
       </Container>
 
-      {footer && (
+      {footer && !keyboardOpen && (
         <Box
           sx={{
             position: 'sticky',

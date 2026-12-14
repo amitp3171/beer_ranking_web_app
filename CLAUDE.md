@@ -20,7 +20,14 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
     (paused while the tab is hidden).
   - `src/components/GradeInput.tsx`: big value, slider 0–5 step 0.1 (integer tenths inside),
     ±0.1 buttons with hold-to-repeat. Ungraded = thumb parked at 2.5, nothing saved until touched.
-    Slider follows RTL (0 on the right); verified in a real browser.
+    Slider follows RTL (0 on the right); verified in Edge and WebKit.
+  - Grade screen: debounced autosave (`keepalive` fetch); every save loop is registered in
+    `src/api/saveTracker.ts` and the tasting list waits for it before fetching (prevents a stale
+    list right after leaving the grade screen). Swipe between beers is RTL-mirrored
+    (finger left→right = next); swipes starting on the slider/± buttons are ignored.
+  - Mobile: sticky footer hides while the on-screen keyboard is up (`useKeyboardOpen`); wake lock
+    on the pour sheet and host tasting screen; host screens, pourer screen and the QR library are
+    lazy-loaded chunks.
 - Postgres: Neon in production; **no Docker** — local dev and tests use `embedded-postgres`
   (real PG 17 binaries from npm).
 - Deployment: one Render free web service (Express serves `/api` + built client) + Neon Postgres.
@@ -54,8 +61,12 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
 7. **Hebrew-only UI strings live in `client/src/i18n/he.ts`** — no hard-coded text in components.
    Code, identifiers and comments stay in English. Render names/nicknames with `<Bdi>`
    (`<bdi dir="auto">`); inside he.ts sentences wrap them with `iso()` (Unicode isolates).
-   Codes/scores that must read LTR use `<Ltr>`. Use gender-neutral (plural) Hebrew phrasing.
-   RTL gotcha: sx `pl/pr/ml/mr` are written LTR-style and flipped by the stylis RTL plugin.
+   Codes/scores that must read LTR use `<Ltr>` (it adds Unicode LRI/PDI marks because WebKit
+   ignores `dir` on flex items: "−0.1" rendered as "0.1−" on iOS). Use gender-neutral (plural)
+   Hebrew phrasing. Only exceptions to "strings in he.ts": the static `<title>` in index.html and
+   the name in `public/manifest.webmanifest` (both needed before JS runs).
+   RTL gotchas: sx `pl/pr/ml/mr` are written LTR-style and flipped by the stylis RTL plugin;
+   put transforms in inline `style` (not sx) so the plugin doesn't touch them.
 8. Tokens: only SHA-256 hashes of player/host tokens are stored; the pourer token is stored plain
    (host must re-display it). Tokens travel in URL fragments (`#t=...`), never query strings.
 9. Config comes only from env vars (`.env.example`). Never commit `.env`.

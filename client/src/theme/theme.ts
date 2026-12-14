@@ -22,6 +22,29 @@ export const theme = createTheme({
     button: { fontWeight: 700, textTransform: 'none', fontSize: '1rem' },
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        html: {
+          // iOS: don't inflate text in landscape; keep our sizes.
+          WebkitTextSizeAdjust: '100%',
+          textSizeAdjust: '100%',
+        },
+        body: {
+          // Landscape on notched iPhones: keep content out from under the notch.
+          paddingLeft: 'env(safe-area-inset-left)',
+          paddingRight: 'env(safe-area-inset-right)',
+          WebkitTapHighlightColor: 'transparent',
+          // Break over-long words (e.g. a 60-char beer name) only when they can't fit a line.
+          overflowWrap: 'break-word',
+        },
+        // No double-tap-to-zoom delay on controls (iOS Safari / Android Chrome).
+        'button, a, [role="button"], [role="tab"], input, label': {
+          touchAction: 'manipulation',
+        },
+        // Inputs must be >= 16px or iOS Safari zooms the page on focus.
+        'input, textarea, select': { fontSize: 'max(16px, 1em)' },
+      },
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {

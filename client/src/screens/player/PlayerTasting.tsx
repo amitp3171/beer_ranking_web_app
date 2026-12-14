@@ -2,7 +2,7 @@ import { Page } from '../../components/Page';
 import { OfflineBanner } from '../../components/Status';
 import { he } from '../../i18n/he';
 import { paths } from '../../router';
-import { CodeBadge, type GameProps } from '../Game';
+import { CodeBadge, type GameProps } from '../shared';
 import { DoneButton, TastingGrid, useTasting } from '../tasting/TastingPanel';
 
 export function PlayerTasting({ code, session, state }: GameProps) {

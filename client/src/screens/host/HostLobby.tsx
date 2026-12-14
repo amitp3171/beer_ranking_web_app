@@ -31,7 +31,7 @@ import { ErrorState, Loading, OfflineBanner, errorText } from '../../components/
 import { usePolling } from '../../hooks/usePolling';
 import { he } from '../../i18n/he';
 import { paths } from '../../router';
-import { CodeBadge, type GameProps } from '../Game';
+import { CodeBadge, type GameProps } from '../shared';
 import { GameCodeCard, PourerLinkCard } from './HostCards';
 
 const MAX_BEERS = 30;
@@ -267,7 +267,7 @@ function BeerEditor(props: {
                     height: 40,
                     mr: 1.5, // flipped to the left side by the RTL plugin
                     flexShrink: 0,
-                    borderRadius: 2,
+                    borderRadius: '10px',
                     bgcolor: 'primary.main',
                     color: 'primary.contrastText',
                     display: 'grid',

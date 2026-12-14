@@ -8,18 +8,21 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloudDoneIcon from '@mui/icons-material/CloudDone';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorCode } from '../api/client';
+import { trackSave } from '../api/saveTracker';
 import { getSession } from '../api/session';
 import { Ltr } from '../components/Bdi';
 import { GradeInput } from '../components/GradeInput';
 import { Page } from '../components/Page';
 import { ErrorState, Loading } from '../components/Status';
 import { usePolling } from '../hooks/usePolling';
+import { useSwipe } from '../hooks/useSwipe';
 import { he } from '../i18n/he';
 import { navigate, paths } from '../router';
 
@@ -44,7 +47,7 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
 
   const pending = useRef(new Map<number, number>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const flushing = useRef(false);
+  const loop = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     if (tasting.data && !scores) {
@@ -52,11 +55,16 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
     }
   }, [tasting.data, scores]);
 
-  const flush = useCallback(async () => {
+  /**
+   * Sends pending grades one at a time. If a send loop is already running it picks up new
+   * entries itself, so callers get (and the save tracker waits on) that same loop.
+   */
+  const flush = useCallback((): Promise<void> => {
     clearTimeout(timer.current);
-    if (flushing.current) return;
-    flushing.current = true;
-    try {
+    if (loop.current) return loop.current;
+    if (pending.current.size === 0) return Promise.resolve();
+
+    const sendPending = async () => {
       while (pending.current.size > 0) {
         const [number, tenths] = pending.current.entries().next().value as [number, number];
         pending.current.delete(number);
@@ -79,9 +87,13 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
           return;
         }
       }
-    } finally {
-      flushing.current = false;
-    }
+    };
+
+    const run = sendPending().finally(() => {
+      loop.current = null;
+    });
+    loop.current = run;
+    return trackSave(run);
   }, [code, token]);
 
   // Flush when leaving the screen or when the phone backgrounds the tab.
@@ -97,6 +109,16 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
       void flush();
     };
   }, [flush]);
+
+  const go = (to: number) => {
+    void flush();
+    navigate(paths.beer(code, to), { replace: true });
+  };
+  const beerCount = scores?.size ?? 0;
+  const swipe = useSwipe({
+    onNext: n < beerCount ? () => go(n + 1) : undefined,
+    onPrev: n > 1 ? () => go(n - 1) : undefined,
+  });
 
   // Out-of-range beer number in the URL: back to the list.
   useEffect(() => {
@@ -123,10 +145,6 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
   const locked = tasting.data?.done ?? false;
   if (n > total) return null;
   const graded = [...scores.values()].filter((v) => v !== null).length;
-  const go = (to: number) => {
-    void flush();
-    navigate(paths.beer(code, to), { replace: true });
-  };
 
   return (
     <Page
@@ -141,11 +159,11 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
       }
       footer={
         // In RTL the first child sits on the right: "previous" (→) on the right, "next" (←) on the left.
-        <Stack direction="row" sx={{ gap: 1 }}>
+        <Stack direction="row" sx={{ gap: 1, '& .MuiButton-root': { whiteSpace: 'nowrap', px: 1, minWidth: 0 } }}>
           <Button variant="outlined" disabled={n <= 1} onClick={() => go(n - 1)} startIcon={<ChevronRightIcon />} sx={{ flex: 1 }}>
             {he.grade.prev}
           </Button>
-          <Button variant="text" onClick={() => navigate(paths.game(code))} sx={{ flex: 1 }}>
+          <Button variant="text" onClick={() => navigate(paths.game(code))} sx={{ flex: '0 0 auto' }}>
             {he.grade.toList}
           </Button>
           <Button
@@ -165,8 +183,16 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
           {he.grade.locked}
         </Alert>
       )}
-      <GradeInput tenths={scores.get(n) ?? null} onChange={setGrade} disabled={locked} />
-      <SaveIndicator state={saveState} />
+      {/* Swipe area: pan-y keeps vertical scrolling native while we handle horizontal swipes. */}
+      <Box
+        {...swipe.handlers}
+        sx={{ touchAction: 'pan-y', minHeight: '55dvh', userSelect: 'none', WebkitUserSelect: 'none' }}
+        // Inline style (not sx) so the RTL stylis plugin doesn't touch the transform.
+        style={{ transform: `translateX(${swipe.offset}px)`, transition: swipe.offset ? 'none' : 'transform 150ms ease-out' }}
+      >
+        <GradeInput tenths={scores.get(n) ?? null} onChange={setGrade} disabled={locked} />
+        <SaveIndicator state={saveState} />
+      </Box>
     </Page>
   );
 }

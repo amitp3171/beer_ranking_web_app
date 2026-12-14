@@ -29,10 +29,22 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-async function request<T>(method: Method, path: string, opts: { token?: string; body?: unknown } = {}): Promise<T> {
+/**
+ * Generous because a sleeping free-tier server can take ~a minute to wake; short enough
+ * that a request stuck on a flaky mobile connection is abandoned and retried.
+ */
+const TIMEOUT_MS = 60_000;
+
+async function request<T>(
+  method: Method,
+  path: string,
+  opts: { token?: string; body?: unknown; keepalive?: boolean } = {},
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -40,9 +52,14 @@ async function request<T>(method: Method, path: string, opts: { token?: string; 
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       cache: 'no-store',
+      signal: controller.signal,
+      // Lets a save started while the page is closing (tab switch, lock screen) still complete.
+      keepalive: opts.keepalive,
     });
   } catch {
     throw new ApiError('NETWORK', 0);
+  } finally {
+    clearTimeout(timer);
   }
   let data: unknown = null;
   try {
@@ -67,7 +84,7 @@ export const api = {
 
   tasting: (code: string, token: string) => request<TastingResponse>('GET', `${g(code)}/tasting`, { token }),
   grade: (code: string, token: string, number: number, score: number) =>
-    request<GradeResponse>('PUT', `${g(code)}/grades/${number}`, { token, body: { score } }),
+    request<GradeResponse>('PUT', `${g(code)}/grades/${number}`, { token, body: { score }, keepalive: true }),
   done: (code: string, token: string) => request<DoneResponse>('POST', `${g(code)}/done`, { token }),
 
   hostView: (code: string, token: string) => request<HostViewResponse>('GET', `${g(code)}/host`, { token }),

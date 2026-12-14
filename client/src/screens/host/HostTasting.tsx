@@ -21,10 +21,11 @@ import { Page } from '../../components/Page';
 import { PlayerList } from '../../components/PlayerList';
 import { ShareButton } from '../../components/ShareButton';
 import { ErrorState, Loading, OfflineBanner, errorText } from '../../components/Status';
+import { useWakeLock } from '../../hooks/useMobile';
 import { usePolling } from '../../hooks/usePolling';
 import { he } from '../../i18n/he';
 import { paths } from '../../router';
-import { CodeBadge, type GameProps } from '../Game';
+import { CodeBadge, type GameProps } from '../shared';
 import { WaitingContent } from '../player/Waiting';
 import { DoneButton, TastingGrid, useTasting } from '../tasting/TastingPanel';
 import { PourList, PourerLinkCard } from './HostCards';
@@ -39,6 +40,8 @@ export function HostTasting(props: GameProps) {
     sessionStorage.setItem(TAB_KEY(code), t);
     setTabState(t);
   };
+  // The host watches this screen (and the pour sheet) throughout the tasting.
+  useWakeLock();
   const [revealOpen, setRevealOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const grading = s.me.participates;

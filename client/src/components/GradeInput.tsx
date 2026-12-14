@@ -160,7 +160,7 @@ export function GradeInput({ tenths, onChange, disabled }: Props) {
       </Box>
 
       {/* ± buttons: first child sits on the right in RTL = the slider's 0 end. */}
-      <Stack direction="row" sx={{ gap: 1.5, mt: 1 }}>
+      <Stack direction="row" sx={{ gap: 1.5, mt: 1 }} data-noswipe>
         <Button variant="outlined" disabled={disabled || (graded && shown <= 0)} aria-label={he.grade.minusLabel} sx={bigButton} {...minus}>
           <Ltr>{he.grade.minus}</Ltr>
         </Button>
@@ -174,7 +174,7 @@ export function GradeInput({ tenths, onChange, disabled }: Props) {
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
             {he.grade.ungradedHint}
           </Typography>
-          <Button variant="text" onClick={() => onChange(DEFAULT_TENTHS)}>
+          <Button variant="text" onClick={() => onChange(DEFAULT_TENTHS)} data-noswipe>
             {he.grade.setDefault(DEFAULT_TENTHS / 10)}
           </Button>
         </Stack>

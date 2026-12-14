@@ -10,9 +10,10 @@ import { api, errorCode } from '../api/client';
 import { getPourerToken, savePourerToken, takeHashToken } from '../api/session';
 import { Page } from '../components/Page';
 import { ErrorState, Loading, OfflineBanner } from '../components/Status';
+import { useWakeLock } from '../hooks/useMobile';
 import { usePolling } from '../hooks/usePolling';
 import { he } from '../i18n/he';
-import { CodeBadge } from './Game';
+import { CodeBadge } from './shared';
 import { PourList } from './host/HostCards';
 
 export function Pour({ code }: { code: string }) {
@@ -32,6 +33,8 @@ export function Pour({ code }: { code: string }) {
 }
 
 function PourInner({ code, token }: { code: string; token: string }) {
+  // The pourer keeps this open on the counter for the whole tasting.
+  useWakeLock();
   // Polls so the sheet appears by itself when the host starts the game.
   const sheet = usePolling(() => api.pourSheet(code, token), `poursheet:${code}:${token}`);
   const authFailed = sheet.error && ['UNAUTHORIZED', 'FORBIDDEN'].includes(errorCode(sheet.error));

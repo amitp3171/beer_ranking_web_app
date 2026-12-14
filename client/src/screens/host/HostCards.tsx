@@ -65,7 +65,7 @@ export function PourList({ beers }: { beers: { number: number; name: string }[] 
             sx={{
               minWidth: 52,
               height: 52,
-              borderRadius: 2,
+              borderRadius: '12px',
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
               display: 'grid',

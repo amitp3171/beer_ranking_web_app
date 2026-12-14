@@ -5,8 +5,12 @@ tasting. Each player uses their own phone. The host enters the beers. Players se
 "Beer #1..#N" and grade each one from 0.0 to 5.0. When everyone is done, the app reveals the
 names and average grades, ranked from best to worst.
 
-> Status: steps 1–2 of 4 are done (API with tests, and the client screens). Mobile polish
-> and deployment config come next.
+> Status: steps 1–3 of 4 are done (API with tests, client screens, RTL and mobile polish).
+> Deployment config comes next.
+
+**Tips for players:**
+- Grades save automatically. You can swipe between beers on the grading screen.
+- To come back to the game quickly, use "Add to Home Screen" in Safari or Chrome.
 
 ## Repo layout
 

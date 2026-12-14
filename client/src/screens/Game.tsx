@@ -4,30 +4,23 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, errorCode } from '../api/client';
 import { clearSession, getSession, type Session } from '../api/session';
-import type { StateResponse } from '../api/types';
-import { Ltr } from '../components/Bdi';
 import { Page } from '../components/Page';
 import { ErrorState, Loading } from '../components/Status';
-import { usePolling, type Polled } from '../hooks/usePolling';
+import { usePolling } from '../hooks/usePolling';
 import { he } from '../i18n/he';
 import { navigate, paths } from '../router';
-import { HostLobby } from './host/HostLobby';
-import { HostTasting } from './host/HostTasting';
 import { PlayerLobby } from './player/PlayerLobby';
 import { PlayerTasting } from './player/PlayerTasting';
 import { Waiting } from './player/Waiting';
 import { Results } from './Results';
+import { CodeBadge, type GameProps } from './shared';
 
-export type GameProps = { code: string; session: Session; state: Polled<StateResponse>; s: StateResponse };
-
-export const CodeBadge = ({ code }: { code: string }) => (
-  <Ltr>
-    <span style={{ fontWeight: 800, letterSpacing: '0.15em', fontSize: '1rem', opacity: 0.7 }}>{code}</span>
-  </Ltr>
-);
+// Host-only screens are split out: most phones in a game are players and never need them.
+const HostLobby = lazy(() => import('./host/HostLobby').then((m) => ({ default: m.HostLobby })));
+const HostTasting = lazy(() => import('./host/HostTasting').then((m) => ({ default: m.HostTasting })));
 
 export function Game({ code }: { code: string }) {
   const [session, setSession] = useState(() => getSession(code));
@@ -61,7 +54,11 @@ function GameWithSession({ code, session, onLostSession }: { code: string; sessi
 
   if (s.status === 'revealed') return <Results code={code} token={session.token} />;
   if (s.me.role === 'host') {
-    return s.status === 'lobby' ? <HostLobby {...props} /> : <HostTasting {...props} />;
+    return (
+      <Suspense fallback={<Loading />}>
+        {s.status === 'lobby' ? <HostLobby {...props} /> : <HostTasting {...props} />}
+      </Suspense>
+    );
   }
   if (s.status === 'lobby') return <PlayerLobby {...props} />;
   if (s.me.done) return <Waiting {...props} />;
