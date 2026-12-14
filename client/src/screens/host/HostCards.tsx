@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
@@ -9,11 +10,14 @@ import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { links } from '../../api/session';
 import { Bdi, Ltr } from '../../components/Bdi';
+import { CopyLink } from '../../components/CopyLink';
 import { QrCode } from '../../components/QrCode';
 import { ShareButton } from '../../components/ShareButton';
 import { he } from '../../i18n/he';
 
-/** Join code (big), share link, QR toggle. */
+const isLocalhost = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+/** Join code (big), the literal join link with a copy button, QR toggle. */
 export function GameCodeCard({ code }: { code: string }) {
   const [qr, setQr] = useState(false);
   const url = links.join(code);
@@ -26,7 +30,11 @@ export function GameCodeCard({ code }: { code: string }) {
         <Typography sx={{ textAlign: 'center', fontSize: '2.6rem', fontWeight: 800, letterSpacing: '0.25em', lineHeight: 1.1 }}>
           <Ltr>{code}</Ltr>
         </Typography>
-        <ShareButton url={url} text={he.hostLobby.shareJoinText(code)} label={he.hostLobby.shareJoin} variant="contained" />
+        <Typography variant="body2" color="text.secondary">
+          {he.hostLobby.joinLinkTitle}
+        </Typography>
+        <CopyLink url={url} label={he.hostLobby.copyJoinLink} />
+        {isLocalhost() && <Alert severity="warning">{he.hostLobby.localhostWarning}</Alert>}
         <Button variant="text" onClick={() => setQr((v) => !v)}>
           {qr ? he.hostLobby.hideQr : he.hostLobby.showQr}
         </Button>

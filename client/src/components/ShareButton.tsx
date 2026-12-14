@@ -15,7 +15,8 @@ type Props = {
 
 const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-async function copy(text: string): Promise<boolean> {
+/** Copies text; falls back to execCommand where the Clipboard API is missing (http on a LAN, old iOS). */
+export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -46,7 +47,7 @@ export function ShareButton({ url, text, label, variant = 'outlined', color = 'p
         if ((e as DOMException)?.name === 'AbortError') return;
       }
     }
-    if (await copy(url)) setCopied(true);
+    if (await copyToClipboard(url)) setCopied(true);
   };
   return (
     <>

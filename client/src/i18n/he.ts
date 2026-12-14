@@ -94,8 +94,9 @@ export const he = {
 
   hostLobby: {
     codeTitle: 'קוד המשחק',
-    shareJoin: 'שיתוף קישור הצטרפות',
-    shareJoinText: (code: string) => `בואו לטעימה העיוורת! קוד המשחק: ${iso(code)}`,
+    joinLinkTitle: 'קישור הצטרפות',
+    copyJoinLink: 'העתקת הקישור',
+    localhostWarning: `הקישור מתחיל ב־${iso('localhost')} ולכן יעבוד רק במחשב הזה. כדי שטלפונים יוכלו להצטרף, פתחו את האתר בכתובת ה־${iso('Network')} שמופיעה בטרמינל, למשל ${iso('http://192.168.x.x:5173')}.`,
     showQr: 'הצגת QR',
     hideQr: 'הסתרת QR',
     qrAlt: 'קוד QR להצטרפות',
