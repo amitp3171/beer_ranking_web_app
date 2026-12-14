@@ -48,10 +48,14 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
   const pending = useRef(new Map<number, number>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const loop = useRef<Promise<void> | null>(null);
+  /** Last value saved or queued per beer (to skip no-op saves). */
+  const committed = useRef(new Map<number, number | null>());
 
   useEffect(() => {
     if (tasting.data && !scores) {
-      setScores(new Map(tasting.data.beers.map((b) => [b.number, b.myScore === null ? null : Math.round(b.myScore * 10)])));
+      const seeded = new Map(tasting.data.beers.map((b) => [b.number, b.myScore === null ? null : Math.round(b.myScore * 10)]));
+      committed.current = new Map(seeded);
+      setScores(seeded);
     }
   }, [tasting.data, scores]);
 
@@ -125,10 +129,22 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
     if (scores && n > scores.size) navigate(paths.game(code), { replace: true });
   }, [scores, n, code]);
 
-  const setGrade = (tenths: number) => {
+  /** While sliding / holding ±: update the display only — nothing is queued or sent. */
+  const previewGrade = (tenths: number) => {
     setScores((prev) => new Map(prev).set(n, tenths));
+  };
+
+  /**
+   * Gesture finished: queue a save (debounced, so quick separate taps on ± coalesce into one
+   * request). Skipped if the value equals what was last saved/queued for this beer.
+   */
+  const commitGrade = (tenths: number) => {
+    setScores((prev) => new Map(prev).set(n, tenths));
+    if (committed.current.get(n) === tenths) return;
+    committed.current.set(n, tenths);
     pending.current.set(n, tenths);
-    setSaveState('saving');
+    // The indicator turns to "saving" only when the request is actually sent.
+    setSaveState('idle');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), DEBOUNCE_MS);
   };
@@ -190,7 +206,7 @@ function GradeBeerInner({ code, n, token }: { code: string; n: number; token: st
         // Inline style (not sx) so the RTL stylis plugin doesn't touch the transform.
         style={{ transform: `translateX(${swipe.offset}px)`, transition: swipe.offset ? 'none' : 'transform 150ms ease-out' }}
       >
-        <GradeInput tenths={scores.get(n) ?? null} onChange={setGrade} disabled={locked} />
+        <GradeInput tenths={scores.get(n) ?? null} onPreview={previewGrade} onCommit={commitGrade} disabled={locked} />
         <SaveIndicator state={saveState} />
       </Box>
     </Page>
