@@ -51,6 +51,15 @@ npm run build && npm start     # serves everything on http://localhost:3000
 If port 5434 is taken, run `DEV_DB_PORT=5544 npm run db` and change `DATABASE_URL` in `.env`
 to match.
 
+### Troubleshooting
+
+- **The server logs `Can't reach Postgres at localhost:5434 … Waiting for it...`:** the local
+  database isn't running. Run `npm run db` in another terminal. The server connects as soon as
+  the database is up, so you don't need to restart it.
+- **"Port 5434 is already in use":** run `DEV_DB_PORT=5544 npm run db` (in PowerShell:
+  `$env:DEV_DB_PORT=5544; npm run db`) and change the port in `DATABASE_URL` in `.env` to match.
+- **To wipe all local games:** stop `npm run db`, then delete the `server/.pgdata` folder.
+
 ## Tests
 
 ```bash
