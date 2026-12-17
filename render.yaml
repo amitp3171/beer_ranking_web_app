@@ -1,0 +1,40 @@
+# Render Blueprint: the API (Express) + a free Postgres database.
+# The frontend is deployed separately on Vercel (see vercel.json), which proxies /api here.
+#
+# Free tier notes (render.com/docs/free):
+#  - The web service sleeps after 15 min without traffic; waking takes about a minute.
+#  - Free Postgres EXPIRES 30 days after creation (then 14 days to upgrade before it is deleted),
+#    and only one free database is allowed per workspace. To use Neon instead (free, no expiry),
+#    see "Using Neon instead" in README.md.
+services:
+  - type: web
+    name: blind-beer-tasting-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Repo root (npm workspaces + root lockfile). The build installs all workspaces but only
+    # compiles the server. NODE_ENV is NOT set here: Render sets NODE_ENV=production at runtime
+    # only, so `npm ci` still installs the devDependencies the build needs (TypeScript).
+    buildCommand: npm ci && npm run build -w server
+    # Runs pending SQL migrations on boot (free plan has no pre-deploy command), then listens on $PORT.
+    startCommand: npm start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blind-beer-tasting-db
+          property: connectionString
+      # Render's internal database URL uses a self-signed certificate (or none), so don't
+      # require verified TLS on this private connection. Set to "true" when using Neon.
+      - key: DATABASE_SSL
+        value: "false"
+
+databases:
+  - name: blind-beer-tasting-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    databaseName: beer
+    user: beer
+    # No public access: only services in this Render workspace/region can connect.
+    ipAllowList: []

@@ -30,10 +30,19 @@ export class ApiError extends Error {
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
- * Generous because a sleeping free-tier server can take ~a minute to wake; short enough
- * that a request stuck on a flaky mobile connection is abandoned and retried.
+ * Generous because a sleeping free-tier Render service takes about a minute to wake (Vercel's
+ * proxy waits up to 120 s); short enough that a request stuck on a flaky mobile connection is
+ * abandoned and retried.
  */
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 90_000;
+
+/**
+ * Fire-and-forget request on app load: starts waking a sleeping server while the user is
+ * still reading/typing, so their first real action doesn't wait the full cold start.
+ */
+export function warmUpServer() {
+  fetch('/api/health', { cache: 'no-store' }).catch(() => undefined);
+}
 
 async function request<T>(
   method: Method,
