@@ -5,8 +5,9 @@ tasting. Each player uses their own phone. The host enters the beers. Players se
 "Beer #1..#N" and grade each one from 0.0 to 5.0. When everyone is done, the app reveals the
 names and average grades, ranked from best to worst.
 
-> Status: steps 1–3 of 4 are done (API with tests, client screens, RTL and mobile polish).
-> Deployment config comes next.
+> Status: all 4 steps are done (API with tests, client screens, RTL and mobile polish,
+> deployment config). It deploys free to Vercel (website) and Render (API and database).
+> See [Deployment](#deployment-free-vercel--render).
 
 **Tips for players:**
 - Grades save automatically. You can swipe between beers on the grading screen.
@@ -102,7 +103,79 @@ Every route is under `/api` and authenticates with `Authorization: Bearer <token
 
 The response shapes are in [server/src/api-types.ts](server/src/api-types.ts).
 
-## Deployment
+## Deployment (free): Vercel + Render
 
-The app is meant to run on a free Render web service with a free Neon Postgres database.
-Step-by-step instructions will be added in step 4.
+```
+phone ──► Vercel (React app, https://<project>.vercel.app)
+             │  /api/*  is proxied by Vercel (vercel.json → rewrites)
+             ▼
+          Render web service (Express API)  ──►  Render Postgres (free)
+```
+
+The browser only ever talks to the Vercel address. Vercel forwards `/api/...` to Render, so
+the app needs no cross-site (CORS) setup, and the join, pourer and rejoin links all use the
+Vercel address.
+
+### Things to know first
+- **The Render service sleeps** after 15 minutes without traffic. Waking it takes about a
+  minute, so **open the site a minute or two before the game starts**. The app pings the
+  server as soon as it loads and shows a "server is waking up" message while it waits.
+- **Render's free Postgres expires 30 days after you create it.** After that you have 14 days
+  to upgrade it to a paid plan before Render deletes it, along with all games. Only one free
+  database is allowed per Render account. For a tasting in the coming weeks that's fine. If
+  you want it to last longer, see [Using Neon instead](#using-neon-instead-no-expiry).
+- Render's free plan gives 750 instance hours a month, which is plenty for this app.
+
+### 1. Push the code to GitHub
+Render and Vercel both deploy from the GitHub repo, and both redeploy automatically on every
+push to `main`.
+
+### 2. Render: API + database
+1. Sign in at https://dashboard.render.com, preferably with GitHub.
+2. Click **New → Blueprint** and pick this repo. Render reads [render.yaml](render.yaml) and
+   shows two resources:
+   - `blind-beer-tasting-api`: a free web service in Frankfurt
+   - `blind-beer-tasting-db`: a free Postgres 17 database
+3. Click **Apply**. The first build takes a few minutes. Database migrations run automatically
+   every time the server starts.
+4. When the service shows **Live**, copy its URL from the top of the service page. It looks
+   like `https://blind-beer-tasting-api.onrender.com`, but if that name is taken Render adds a
+   suffix such as `-abcd`.
+5. Check that it works: open `https://<your-render-url>/api/health`. It should return
+   `{"ok":true,"db":true}`.
+
+### 3. Point Vercel at your Render URL
+Open [vercel.json](vercel.json). If your Render URL is not exactly
+`https://blind-beer-tasting-api.onrender.com`, replace the domain in the `/api/:path*`
+destination with yours. Then commit and push.
+
+### 4. Vercel: the website
+1. Sign in at https://vercel.com, preferably with GitHub.
+2. Click **Add New → Project**, import this repo, and **leave Root Directory as the repo
+   root**. `vercel.json` already sets the install, build and output settings
+   (`npm ci`, `npm run build -w client`, `client/dist`).
+3. Click **Deploy**. No environment variables are needed on Vercel.
+4. Open `https://<your-project>.vercel.app/api/health`. It should return the same
+   `{"ok":true,"db":true}`. This confirms the proxy to Render works. Then open the site and
+   create a game.
+
+### Updating
+Push to `main`. Render rebuilds the API and Vercel rebuilds the website, both automatically.
+
+### Using Neon instead (no expiry)
+1. Create a free project at https://neon.tech and copy the **direct** connection string, not
+   the pooled one. It looks like `postgres://…@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+2. On Render, open the web service → **Environment**:
+   - set `DATABASE_URL` to the Neon string, replacing the database link
+   - set `DATABASE_SSL` to `true`
+3. Save. Render redeploys, and the migrations create the tables in Neon. You can then delete
+   the Render database.
+
+### Troubleshooting a deploy
+- **`/api/health` works on Render but not on Vercel:** the domain in `vercel.json` doesn't
+  match your Render URL. Fix it and push.
+- **The site says the server is waking up:** that's the free-tier cold start. Wait about a
+  minute and it continues on its own.
+- **Render logs show `Can't reach Postgres … Retrying`, then the deploy fails:** the database
+  isn't available (it may still be starting, or it has expired). Check it in the Render
+  dashboard.

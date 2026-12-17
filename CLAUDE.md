@@ -30,9 +30,18 @@ Host modes: `knows` (host sees the pour sheet; optional host grading, flagged "n
   - Mobile: sticky footer hides while the on-screen keyboard is up (`useKeyboardOpen`); wake lock
     on the pour sheet and host tasting screen; host screens, pourer screen and the QR library are
     lazy-loaded chunks.
-- Postgres: Neon in production; **no Docker** — local dev and tests use `embedded-postgres`
-  (real PG 17 binaries from npm).
-- Deployment: one Render free web service (Express serves `/api` + built client) + Neon Postgres.
+- Postgres: **no Docker** — local dev and tests use `embedded-postgres` (real PG 17 binaries).
+- Deployment (user's choice, 2026-12-17): **frontend on Vercel, API + Postgres on Render**.
+  - `vercel.json` (repo root): builds `client`, proxies `/api/*` to the Render service (same
+    origin for the browser → no CORS), SPA fallback. The Render URL is hard-coded there.
+  - `render.yaml`: free Node web service (builds only `server`, starts with migrations on boot,
+    health check `/api/health`) + free Render Postgres wired via `fromDatabase` (internal URL,
+    `DATABASE_SSL=false`). Don't set NODE_ENV in render.yaml (it would skip devDeps at build).
+  - Render free Postgres expires after 30 days; switching to Neon = change `DATABASE_URL` +
+    `DATABASE_SSL=true` (README "Using Neon instead").
+  - Free Render service sleeps after 15 min (~1 min cold start): client timeout 90 s, warm-up
+    ping on app load; server waits for the DB on boot (`waitForDatabase`).
+  - Express still serves `client/dist` if it exists (local `npm start`), not on Render.
 - npm workspaces at the root.
 
 ## Commands (from repo root)
